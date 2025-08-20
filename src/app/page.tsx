@@ -5,6 +5,8 @@ import type { GameState, Player, Role } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card as UICard, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -31,6 +33,7 @@ export default function UndercoverGamePage() {
   const [winner, setWinner] = useState<string | null>(null);
   const [roleRevealIndex, setRoleRevealIndex] = useState(0);
   const [isRoleVisible, setIsRoleVisible] = useState(false);
+  const [hideRole, setHideRole] = useState(false);
   
   const { toast } = useToast();
 
@@ -176,12 +179,23 @@ export default function UndercoverGamePage() {
   }
 
   const renderPlayerIcon = (role: Role | null) => {
+    if (hideRole && (role === 'Civilian' || role === 'Undercover')) {
+        return <Users className="w-8 h-8 text-gray-400" />
+    }
     switch(role) {
         case 'Civilian': return <Shield className="w-8 h-8 text-blue-500"/>;
         case 'Undercover': return <Fingerprint className="w-8 h-8 text-red-500"/>;
         case 'Mr. White': return <FileQuestion className="w-8 h-8 text-gray-400"/>;
         default: return <Users className="w-8 h-8" />
     }
+  }
+  
+  const getPlayerRoleDisplay = (player: Player) => {
+    if (hideRole) {
+      if (player.role === 'Mr. White') return 'Mr. White';
+      if (player.role === 'Civilian' || player.role === 'Undercover') return 'Rôle Caché';
+    }
+    return player.role;
   }
 
   if (players.length === 0) {
@@ -204,6 +218,10 @@ export default function UndercoverGamePage() {
                 <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-8">
                     Un jeu de déduction sociale et de bluff. Découvrez qui sont vos alliés et démasquez les autres !
                 </p>
+                 <div className="flex items-center space-x-2 mb-8">
+                    <Switch id="hide-role-switch" checked={hideRole} onCheckedChange={setHideRole} />
+                    <Label htmlFor="hide-role-switch">Ne pas montrer les rôles (Civil/Undercover)</Label>
+                </div>
                 <Button size="lg" onClick={handleStartGame} disabled={players.length < MIN_PLAYERS}>
                     <Users className="mr-2"/>
                     Commencer la partie ({players.length} joueurs)
@@ -236,7 +254,7 @@ export default function UndercoverGamePage() {
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
                                 <p className="text-lg">Voici votre rôle, <strong>{players[roleRevealIndex].name}</strong>.</p>
                                 <div className="flex justify-center my-4">{renderPlayerIcon(players[roleRevealIndex].role)}</div>
-                                <p className="text-2xl font-bold">{players[roleRevealIndex].role}</p>
+                                <p className="text-2xl font-bold">{getPlayerRoleDisplay(players[roleRevealIndex])}</p>
                                 <p className="text-4xl font-bold text-accent mt-2">{players[roleRevealIndex].word || '???'}</p>
                                 <Button onClick={handleNextPlayerReveal} className="mt-6" size="lg">
                                    <CheckCircle className="mr-2"/>
@@ -290,8 +308,8 @@ export default function UndercoverGamePage() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                  <div className="flex flex-col items-center gap-2 my-4">
-                    {renderPlayerIcon(eliminatedPlayer?.role ?? null)}
-                    <p className="text-2xl font-bold">{eliminatedPlayer?.role}</p>
+                    {eliminatedPlayer && renderPlayerIcon(eliminatedPlayer.role)}
+                    <p className="text-2xl font-bold">{eliminatedPlayer && getPlayerRoleDisplay(eliminatedPlayer)}</p>
                  </div>
                 <AlertDialogFooter>
                     <AlertDialogAction onClick={handleNextRound}>Tour Suivant</AlertDialogAction>
@@ -320,3 +338,5 @@ export default function UndercoverGamePage() {
     </main>
   );
 }
+
+    
