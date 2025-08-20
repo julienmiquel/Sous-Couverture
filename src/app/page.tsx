@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card as UICard, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion } from 'lucide-react';
+import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const WORD_PAIRS = [
@@ -29,7 +29,8 @@ export default function UndercoverGamePage() {
   const [votes, setVotes] = useState<Record<number, number>>({});
   const [eliminatedPlayer, setEliminatedPlayer] = useState<Player | null>(null);
   const [winner, setWinner] = useState<string | null>(null);
-  const [showRole, setShowRole] = useState(false);
+  const [roleRevealIndex, setRoleRevealIndex] = useState(0);
+  const [isRoleVisible, setIsRoleVisible] = useState(false);
   
   const { toast } = useToast();
 
@@ -39,7 +40,7 @@ export default function UndercoverGamePage() {
     // For simplicity, we'll start with a fixed number of players
     // In a real app, you'd allow users to join.
     setPlayers([
-      { id: 1, name: 'Vous', role: null, word: null, isHuman: true, isEliminated: false },
+      { id: 1, name: 'Joueur 1', role: null, word: null, isHuman: true, isEliminated: false },
       { id: 2, name: 'Joueur 2', role: null, word: null, isHuman: false, isEliminated: false },
       { id: 3, name: 'Joueur 3', role: null, word: null, isHuman: false, isEliminated: false },
       { id: 4, name: 'Joueur 4', role: null, word: null, isHuman: false, isEliminated: false },
@@ -81,14 +82,21 @@ export default function UndercoverGamePage() {
     setVotes({});
     setEliminatedPlayer(null);
     setWinner(null);
-    setShowRole(false);
+    setRoleRevealIndex(0);
+    setIsRoleVisible(false);
   };
   
-  const handleRoleRevealed = () => {
-    setShowRole(true);
-    setTimeout(() => {
-        setGameState('describe');
-    }, 3000); // Show role for 3 seconds
+  const handleShowRole = () => {
+    setIsRoleVisible(true);
+  }
+
+  const handleNextPlayerReveal = () => {
+    if (roleRevealIndex < players.length - 1) {
+      setRoleRevealIndex(prev => prev + 1);
+      setIsRoleVisible(false);
+    } else {
+      setGameState('describe');
+    }
   }
 
   const handleDescriptionSubmit = (description: string) => {
@@ -182,9 +190,10 @@ export default function UndercoverGamePage() {
   
   return (
     <main className="bg-background text-foreground min-h-screen font-body flex flex-col items-center justify-center p-4">
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
         {gameState === 'setup' && (
             <motion.div
+                key="setup"
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.8 }}
@@ -201,27 +210,38 @@ export default function UndercoverGamePage() {
                 </Button>
             </motion.div>
         )}
-        </AnimatePresence>
 
-        {gameState === 'reveal' && humanPlayer && (
+        {gameState === 'reveal' && (
             <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="flex flex-col items-center text-center"
+                key="reveal"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex flex-col items-center text-center w-full max-w-md"
             >
-                <UICard className="w-full max-w-md">
+                <UICard className="w-full">
                     <CardHeader>
-                        <CardTitle>Votre Rôle</CardTitle>
-                        <CardDescription>Mémorisez votre rôle et votre mot. Ne le montrez à personne !</CardDescription>
+                        <CardTitle>Révélation des Rôles</CardTitle>
+                        <CardDescription>Passez le téléphone à chaque joueur pour qu'il découvre son rôle secrètement.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col items-center gap-4">
-                        {!showRole ? (
-                             <Button onClick={handleRoleRevealed} size="lg"><Eye className="mr-2"/>Voir mon rôle</Button>
+                        {!isRoleVisible ? (
+                             <div className="flex flex-col items-center gap-4">
+                                <Smartphone className="w-16 h-16 text-primary"/>
+                                <p className="text-xl font-semibold">Passez le téléphone à</p>
+                                <p className="text-3xl font-bold text-accent">{players[roleRevealIndex].name}</p>
+                                <Button onClick={handleShowRole} size="lg"><Eye className="mr-2"/>Voir mon rôle</Button>
+                             </div>
                         ) : (
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
-                                <div className="flex justify-center mb-4">{renderPlayerIcon(humanPlayer.role)}</div>
-                                <p className="text-2xl font-bold">{humanPlayer.role}</p>
-                                <p className="text-4xl font-bold text-accent mt-2">{humanPlayer.word || '???'}</p>
-                                <p className="text-muted-foreground mt-4">Le jeu commence dans 3 secondes...</p>
+                                <p className="text-lg">Voici votre rôle, <strong>{players[roleRevealIndex].name}</strong>.</p>
+                                <div className="flex justify-center my-4">{renderPlayerIcon(players[roleRevealIndex].role)}</div>
+                                <p className="text-2xl font-bold">{players[roleRevealIndex].role}</p>
+                                <p className="text-4xl font-bold text-accent mt-2">{players[roleRevealIndex].word || '???'}</p>
+                                <Button onClick={handleNextPlayerReveal} className="mt-6" size="lg">
+                                   <CheckCircle className="mr-2"/>
+                                   {roleRevealIndex < players.length - 1 ? "Cacher et passer au suivant" : "Commencer la partie"}
+                                </Button>
                             </motion.div>
                         )}
                     </CardContent>
@@ -230,7 +250,7 @@ export default function UndercoverGamePage() {
         )}
 
         {gameState === 'describe' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
+            <motion.div key="describe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
                 <h2 className="text-3xl font-bold text-center mb-4">Tour de Description</h2>
                 <p className="text-center text-muted-foreground mb-8">C'est au tour de <strong>{players[currentPlayerIndex].name}</strong> de donner un indice.</p>
                 {/* In a real game, you would have an input field for the human player */}
@@ -247,7 +267,7 @@ export default function UndercoverGamePage() {
         )}
         
         {gameState === 'vote' && (
-             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
+             <motion.div key="vote" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
                 <h2 className="text-3xl font-bold text-center mb-4">Votez !</h2>
                 <p className="text-center text-muted-foreground mb-8">Discutez et votez pour éliminer le joueur que vous suspectez.</p>
                 <div className="grid grid-cols-2 gap-4">
@@ -259,6 +279,7 @@ export default function UndercoverGamePage() {
                 </div>
             </motion.div>
         )}
+        </AnimatePresence>
 
         <AlertDialog open={gameState === 'eliminated'}>
             <AlertDialogContent>
