@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'CoverUp',
-  description: 'A 4-player card game created with Firebase Studio',
+  title: 'Undercover',
+  description: 'A social deduction game created with Firebase Studio',
 };
 
 export default function RootLayout({
