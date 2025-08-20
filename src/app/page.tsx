@@ -43,10 +43,10 @@ export default function UndercoverGamePage() {
     // For simplicity, we'll start with a fixed number of players
     // In a real app, you'd allow users to join.
     setPlayers([
-      { id: 1, name: 'Joueur 1', role: null, word: null, isHuman: true, isEliminated: false },
-      { id: 2, name: 'Joueur 2', role: null, word: null, isHuman: false, isEliminated: false },
-      { id: 3, name: 'Joueur 3', role: null, word: null, isHuman: false, isEliminated: false },
-      { id: 4, name: 'Joueur 4', role: null, word: null, isHuman: false, isEliminated: false },
+      { id: 1, name: 'Clément', role: null, word: null, isHuman: true, isEliminated: false },
+      { id: 2, name: 'Julie', role: null, word: null, isHuman: false, isEliminated: false },
+      { id: 3, name: 'Julien', role: null, word: null, isHuman: false, isEliminated: false },
+      { id: 4, name: 'Camille', role: null, word: null, isHuman: false, isEliminated: false },
     ]);
   }, []);
 
