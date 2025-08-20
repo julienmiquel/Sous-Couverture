@@ -7,10 +7,9 @@ import { PlayerArea } from '@/components/game/PlayerArea';
 import { GameCard } from '@/components/game/GameCard';
 import { Button } from '@/components/ui/button';
 import { Card as UICard, CardContent } from '@/components/ui/card';
-import { CombinationHintDialog } from '@/components/game/CombinationHintDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Crown, Layers, Recycle, Shuffle, Users, BrainCircuit } from 'lucide-react';
+import { Crown, Layers, Recycle, Shuffle, Users } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const INITIAL_HAND_SIZE = 7;
@@ -247,9 +246,6 @@ export default function CoverUpGamePage() {
                         <CardContent className="p-2 flex justify-center items-center gap-2">
                             <Button onClick={handleMeld} disabled={!canMeld} size="sm" variant="secondary">Meld Cards</Button>
                             <Button onClick={handleDiscard} disabled={!canDiscard} size="sm">Discard</Button>
-                            <CombinationHintDialog playerHand={humanPlayer?.hand || []} discardPile={discardPile}>
-                                <Button variant="outline" size="sm"><BrainCircuit className="mr-2 h-4 w-4" /> Get Hint</Button>
-                            </CombinationHintDialog>
                         </CardContent>
                     </UICard>
                 </motion.div>
