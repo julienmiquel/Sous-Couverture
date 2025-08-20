@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card as UICard, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Users, Shield, UserSecret, Crown, FileQuestion } from 'lucide-react';
+import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const WORD_PAIRS = [
@@ -170,7 +170,7 @@ export default function UndercoverGamePage() {
   const renderPlayerIcon = (role: Role | null) => {
     switch(role) {
         case 'Civilian': return <Shield className="w-8 h-8 text-blue-500"/>;
-        case 'Undercover': return <UserSecret className="w-8 h-8 text-red-500"/>;
+        case 'Undercover': return <Fingerprint className="w-8 h-8 text-red-500"/>;
         case 'Mr. White': return <FileQuestion className="w-8 h-8 text-gray-400"/>;
         default: return <Users className="w-8 h-8" />
     }
