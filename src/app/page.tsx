@@ -17,6 +17,11 @@ const WORD_PAIRS = [
   { civilian: 'Chat', undercover: 'Tigre' },
   { civilian: 'Café', undercover: 'Thé' },
   { civilian: 'Lune', undercover: 'Soleil' },
+  { civilian: 'Crêpe', undercover: 'Galette' },
+  { civilian: 'Biniou', undercover: 'Bombarde' },
+  { civilian: 'Menhir', undercover: 'Dolmen' },
+  { civilian: 'Cidre', undercover: 'Chouchen' },
+  { civilian: 'Fest-noz', undercover: 'Pardon' },
 ];
 
 const MIN_PLAYERS = 3;
