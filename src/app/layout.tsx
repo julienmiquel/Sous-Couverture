@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Undercover',
+  title: 'Sous Couverture',
   description: 'A social deduction game created with Firebase Studio',
 };
 

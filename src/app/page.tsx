@@ -226,7 +226,7 @@ export default function UndercoverGamePage() {
                 className="flex flex-col items-center justify-center text-center"
             >
                 <Eye className="w-24 h-24 text-accent" />
-                <h1 className="text-6xl md:text-8xl font-headline text-primary my-4">Undercover</h1>
+                <h1 className="text-6xl md:text-8xl font-headline text-primary my-4">Sous Couverture</h1>
                 <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-8">
                     Un jeu de déduction sociale et de bluff. Découvrez qui sont vos alliés et démasquez les autres !
                 </p>
