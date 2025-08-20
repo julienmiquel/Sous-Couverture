@@ -178,8 +178,8 @@ export default function UndercoverGamePage() {
       setGameState('setup');
   }
 
-  const renderPlayerIcon = (role: Role | null) => {
-    if (hideRole && (role === 'Civilian' || role === 'Undercover')) {
+  const renderPlayerIcon = (role: Role | null, forceShow = false) => {
+    if (hideRole && !forceShow && (role === 'Civilian' || role === 'Undercover')) {
         return <Users className="w-8 h-8 text-gray-400" />
     }
     switch(role) {
@@ -308,8 +308,8 @@ export default function UndercoverGamePage() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                  <div className="flex flex-col items-center gap-2 my-4">
-                    {eliminatedPlayer && renderPlayerIcon(eliminatedPlayer.role)}
-                    <p className="text-2xl font-bold">{eliminatedPlayer && getPlayerRoleDisplay(eliminatedPlayer)}</p>
+                    {eliminatedPlayer && renderPlayerIcon(eliminatedPlayer.role, true)}
+                    <p className="text-2xl font-bold">{eliminatedPlayer?.role}</p>
                  </div>
                 <AlertDialogFooter>
                     <AlertDialogAction onClick={handleNextRound}>Tour Suivant</AlertDialogAction>
@@ -338,5 +338,3 @@ export default function UndercoverGamePage() {
     </main>
   );
 }
-
-    
