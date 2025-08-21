@@ -7,6 +7,7 @@ export interface Player {
   word: string | null;
   isHuman: boolean;
   isEliminated: boolean;
+  score: number;
 }
 
 export type GameState = 'setup' | 'reveal' | 'describe' | 'vote' | 'eliminated' | 'game-over';

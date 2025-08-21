@@ -48,10 +48,10 @@ export default function UndercoverGamePage() {
     // For simplicity, we'll start with a fixed number of players
     // In a real app, you'd allow users to join.
     setPlayers([
-      { id: 1, name: 'Clément', role: null, word: null, isHuman: true, isEliminated: false },
-      { id: 2, name: 'Julie', role: null, word: null, isHuman: false, isEliminated: false },
-      { id: 3, name: 'Julien', role: null, word: null, isHuman: false, isEliminated: false },
-      { id: 4, name: 'Camille', role: null, word: null, isHuman: false, isEliminated: false },
+      { id: 1, name: 'Clément', role: null, word: null, isHuman: true, isEliminated: false, score: 0 },
+      { id: 2, name: 'Julie', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
+      { id: 3, name: 'Julien', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
+      { id: 4, name: 'Camille', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
     ]);
   }, []);
 
@@ -160,17 +160,31 @@ export default function UndercoverGamePage() {
     const activeUndercovers = activePlayers.filter(p => p.role === 'Undercover');
     const activeMrWhites = activePlayers.filter(p => p.role === 'Mr. White');
     
+    let isGameOver = false;
+    let newWinner: string | null = null;
+    let playersToUpdate = [...players];
+
     if (activeUndercovers.length === 0 && activeMrWhites.length === 0) {
-        setWinner('Les Civils');
-        return true;
+        newWinner = 'Les Civils';
+        isGameOver = true;
+        playersToUpdate = playersToUpdate.map(p => 
+            p.role === 'Civilian' && !p.isEliminated ? { ...p, score: p.score + 1 } : p
+        );
     }
     
-    if (activeCivilians.length <= 1) {
-        setWinner('Les Undercovers et Mr. White');
-        return true;
+    if (activeCivilians.length <= 1 && !isGameOver) {
+        newWinner = 'Les Undercovers et Mr. White';
+        isGameOver = true;
+        playersToUpdate = playersToUpdate.map(p => 
+            (p.role === 'Undercover' || p.role === 'Mr. White') && !p.isEliminated ? { ...p, score: p.score + 2 } : p
+        );
     }
 
-    return false;
+    if(isGameOver) {
+        setWinner(newWinner);
+        setPlayers(playersToUpdate);
+    }
+    return isGameOver;
   }, [players]);
 
   const handleNextRound = () => {
@@ -186,7 +200,14 @@ export default function UndercoverGamePage() {
   }
 
   const handleRestartGame = () => {
-      initializePlayers();
+      // Keep scores, but reset other game state
+      const resetPlayers = players.map(p => ({
+          ...p,
+          role: null,
+          word: null,
+          isEliminated: false,
+      }));
+      setPlayers(resetPlayers);
       setGameState('setup');
   }
 
@@ -230,6 +251,21 @@ export default function UndercoverGamePage() {
                 <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-8">
                     Un jeu de déduction sociale et de bluff. Découvrez qui sont vos alliés et démasquez les autres !
                 </p>
+                <UICard className="w-full max-w-sm mb-8">
+                    <CardHeader>
+                        <CardTitle>Scores des Joueurs</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="space-y-2 text-left">
+                            {players.map(player => (
+                                <li key={player.id} className="flex justify-between items-center">
+                                    <span>{player.name}</span>
+                                    <span className="font-bold text-primary">{player.score} pts</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </UICard>
                  <div className="flex items-center space-x-2 mb-8">
                     <Switch id="hide-role-switch" checked={hideRole} onCheckedChange={setHideRole} />
                     <Label htmlFor="hide-role-switch">Ne pas montrer les rôles (Civil/Undercover)</Label>
