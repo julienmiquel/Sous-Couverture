@@ -8,8 +8,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescript
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle, Drama, Repeat, Scale, Ghost, MicOff } from 'lucide-react';
+import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle, Drama, Repeat, Scale, Ghost, MicOff, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 
 const WORD_PAIRS = [
   { civilian: 'Salsa', undercover: 'Bachata' },
@@ -349,14 +350,22 @@ export default function UndercoverGamePage() {
                         </ul>
                     </CardContent>
                 </UICard>
-                 <div className="flex items-center space-x-2 mb-8">
+                 <div className="flex items-center space-x-2 mb-4">
                     <Switch id="hide-role-switch" checked={hideRole} onCheckedChange={setHideRole} />
                     <Label htmlFor="hide-role-switch">Ne pas montrer les rôles (Civil/Undercover)</Label>
                 </div>
-                <Button size="lg" onClick={handleStartGame} disabled={players.length < MIN_PLAYERS}>
-                    <Users className="mr-2"/>
-                    Commencer la partie ({players.length} joueurs)
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <Button size="lg" onClick={handleStartGame} disabled={players.length < MIN_PLAYERS}>
+                        <Users className="mr-2"/>
+                        Commencer la partie ({players.length} joueurs)
+                    </Button>
+                     <Button size="lg" variant="outline" asChild>
+                        <Link href="/rules">
+                            <HelpCircle className="mr-2" />
+                            Règles du jeu
+                        </Link>
+                    </Button>
+                </div>
             </motion.div>
         )}
 
