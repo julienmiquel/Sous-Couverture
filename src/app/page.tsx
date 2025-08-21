@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import type { GameState, Player, Role } from '@/types';
+import type { GameState, Player, Role, SpecialRole } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card as UICard, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle } from 'lucide-react';
+import { Eye, Users, Shield, Fingerprint, Crown, FileQuestion, Smartphone, CheckCircle, Drama, Repeat, Scale, Ghost, MicOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const WORD_PAIRS = [
@@ -25,6 +25,7 @@ const WORD_PAIRS = [
 ];
 
 const MIN_PLAYERS = 3;
+const SPECIAL_ROLES: SpecialRole[] = ['Fou de Joie', 'Boomerang', 'Déesse de la Justice', 'Fantôme', 'Mr. Meme'];
 
 export default function UndercoverGamePage() {
   const [gameState, setGameState] = useState<GameState>('setup');
@@ -39,19 +40,22 @@ export default function UndercoverGamePage() {
   const [roleRevealIndex, setRoleRevealIndex] = useState(0);
   const [isRoleVisible, setIsRoleVisible] = useState(false);
   const [hideRole, setHideRole] = useState(false);
+  const [firstElimination, setFirstElimination] = useState(true);
+  const [tieBreakPlayer, setTieBreakPlayer] = useState<Player | null>(null);
+  const [playersInTie, setPlayersInTie] = useState<Player[]>([]);
+  const [playerToMime, setPlayerToMime] = useState<number | null>(null);
+  const [boomerangEffect, setBoomerangEffect] = useState(false);
   
   const { toast } = useToast();
 
   const humanPlayer = useMemo(() => players.find(p => p.isHuman), [players]);
 
   const initializePlayers = useCallback(() => {
-    // For simplicity, we'll start with a fixed number of players
-    // In a real app, you'd allow users to join.
     setPlayers([
-      { id: 1, name: 'Clément', role: null, word: null, isHuman: true, isEliminated: false, score: 0 },
-      { id: 2, name: 'Julie', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
-      { id: 3, name: 'Julien', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
-      { id: 4, name: 'Camille', role: null, word: null, isHuman: false, isEliminated: false, score: 0 },
+      { id: 1, name: 'Clément', role: null, specialRole: null, word: null, isHuman: true, isEliminated: false, score: 0 },
+      { id: 2, name: 'Julie', role: null, specialRole: null, word: null, isHuman: false, isEliminated: false, score: 0 },
+      { id: 3, name: 'Julien', role: null, specialRole: null, word: null, isHuman: false, isEliminated: false, score: 0 },
+      { id: 4, name: 'Camille', role: null, specialRole: null, word: null, isHuman: false, isEliminated: false, score: 0 },
     ]);
   }, []);
 
@@ -65,28 +69,33 @@ export default function UndercoverGamePage() {
     setUndercoverWord(wordPair.undercover);
 
     let assignedRoles: Role[] = ['Civilian', 'Civilian', 'Undercover', 'Mr. White'];
-    // Shuffle roles
     for (let i = assignedRoles.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [assignedRoles[i], assignedRoles[j]] = [assignedRoles[j], assignedRoles[i]];
     }
+    
+    const specialRolePlayerIndex = Math.floor(Math.random() * players.length);
+    const assignedSpecialRole = SPECIAL_ROLES[Math.floor(Math.random() * SPECIAL_ROLES.length)];
 
-    const shuffledPlayers = [...players];
-    // Shuffle players
-    for (let i = shuffledPlayers.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffledPlayers[i], shuffledPlayers[j]] = [shuffledPlayers[j], shuffledPlayers[i]];
-    }
+    const shuffledPlayers = [...players].sort(() => Math.random() - 0.5);
 
     const newPlayers = shuffledPlayers.map((player, index) => {
         const role = assignedRoles[index];
+        const specialRole = index === specialRolePlayerIndex ? assignedSpecialRole : null;
         let word: string | null = null;
         if (role === 'Civilian') word = wordPair.civilian;
         if (role === 'Undercover') word = wordPair.undercover;
-        return { ...player, role, word, isEliminated: false };
+        return { ...player, role, specialRole, word, isEliminated: false, isBoomerangProtected: specialRole === 'Boomerang' };
     });
 
     setPlayers(newPlayers);
+    if(assignedSpecialRole === 'Mr. Meme') {
+        const activePlayers = newPlayers.filter(p => !p.isEliminated);
+        const playerToMimeId = activePlayers[Math.floor(Math.random() * activePlayers.length)].id;
+        setPlayerToMime(playerToMimeId);
+    } else {
+        setPlayerToMime(null);
+    }
   }, [players]);
 
   const handleStartGame = () => {
@@ -99,11 +108,11 @@ export default function UndercoverGamePage() {
     setWinner(null);
     setRoleRevealIndex(0);
     setIsRoleVisible(false);
+    setFirstElimination(true);
+    setBoomerangEffect(false);
   };
   
-  const handleShowRole = () => {
-    setIsRoleVisible(true);
-  }
+  const handleShowRole = () => setIsRoleVisible(true);
 
   const handleNextPlayerReveal = () => {
     if (roleRevealIndex < players.length - 1) {
@@ -124,35 +133,89 @@ export default function UndercoverGamePage() {
         setCurrentPlayerIndex((prev) => (prev + 1) % players.length)
     }
   };
+  
+  const processVotes = useCallback((currentVotes: Record<number, number>) => {
+      let voteCounts = Object.entries(currentVotes).map(([playerId, count]) => ({playerId: parseInt(playerId), count}));
+      voteCounts.sort((a,b) => b.count - a.count);
 
-  const handleVote = (votedPlayerId: number) => {
+      const maxVotes = voteCounts[0]?.count || 0;
+      const tiedPlayers = voteCounts.filter(p => p.count === maxVotes);
+      
+      const goddess = players.find(p => p.specialRole === 'Déesse de la Justice');
+      
+      if(tiedPlayers.length > 1 && goddess) {
+          setPlayersInTie(players.filter(p => tiedPlayers.some(tp => tp.playerId === p.id)));
+          setTieBreakPlayer(goddess);
+          setGameState('tie-break');
+          return;
+      }
+      
+      let playerToEliminateId = tiedPlayers[0]?.playerId;
+      
+      if(playerToEliminateId === undefined) {
+          // No votes cast, just move on
+          handleNextRound();
+          return;
+      }
+      
+      let playerToEliminate = players.find(p => p.id === playerToEliminateId)!;
+
+      if (playerToEliminate.isBoomerangProtected) {
+          setBoomerangEffect(true);
+          const voters = players.filter(p => (votes as any)[p.id] === playerToEliminateId);
+          const newVotes = { ...currentVotes };
+          voters.forEach(voter => {
+              newVotes[voter.id] = (newVotes[voter.id] || 0) + 1;
+          });
+          
+          let playersToUpdate = players.map(p => p.id === playerToEliminateId ? { ...p, isBoomerangProtected: false } : p);
+          setPlayers(playersToUpdate);
+
+          processVotes(newVotes); // Re-process with bounced votes
+          return;
+      }
+
+
+      let playersToUpdate = players.map(p => p.id === playerToEliminateId ? {...p, isEliminated: true} : p);
+
+      if(firstElimination && playerToEliminate.specialRole === 'Fou de Joie'){
+          playersToUpdate = playersToUpdate.map(p => p.id === playerToEliminateId ? {...p, score: p.score + 4} : p);
+          toast({ title: "Fou de Joie!", description: `${playerToEliminate.name} gagne 4 points bonus !` });
+      }
+
+      setEliminatedPlayer(playerToEliminate);
+      setPlayers(playersToUpdate);
+      setFirstElimination(false);
+      setGameState('eliminated');
+  }, [players, firstElimination, toast, votes]);
+
+  const handleVote = (voterId: number, votedPlayerId: number) => {
+    // In a real multi-player game, you'd track who voted for whom.
+    // For this single-device simulation, we just tally up.
     const newVotes = {...votes};
     newVotes[votedPlayerId] = (newVotes[votedPlayerId] || 0) + 1;
     setVotes(newVotes);
 
-    const activePlayers = players.filter(p => !p.isEliminated);
+    const activePlayers = players.filter(p => !p.isEliminated && p.specialRole !== 'Fantôme');
+    const ghosts = players.filter(p => p.isEliminated && p.specialRole === 'Fantôme');
+    const totalVoters = activePlayers.length + ghosts.length;
+    
     const votesCast = Object.values(newVotes).reduce((a,b) => a+b, 0);
 
-    if (votesCast === activePlayers.length) {
-        // Tally votes
-        let maxVotes = 0;
-        let playerToEliminateId = -1;
-        for (const playerId in newVotes) {
-            if (newVotes[playerId] > maxVotes) {
-                maxVotes = newVotes[playerId];
-                playerToEliminateId = parseInt(playerId);
-            }
-        }
-        
-        const playerToEliminate = players.find(p => p.id === playerToEliminateId)!;
-        setEliminatedPlayer(playerToEliminate);
-        
-        const newPlayers = players.map(p => p.id === playerToEliminateId ? {...p, isEliminated: true} : p);
-        setPlayers(newPlayers);
-        
-        setGameState('eliminated');
+    if (votesCast === totalVoters) {
+        processVotes(newVotes);
     }
   };
+  
+  const handleTieBreakVote = (votedPlayerId: number) => {
+    let playerToEliminate = players.find(p => p.id === votedPlayerId)!;
+    setEliminatedPlayer(playerToEliminate);
+        
+    const newPlayers = players.map(p => p.id === votedPlayerId ? {...p, isEliminated: true} : p);
+    setPlayers(newPlayers);
+    
+    setGameState('eliminated');
+  }
 
   const checkWinCondition = useCallback(() => {
     const activePlayers = players.filter(p => !p.isEliminated);
@@ -196,14 +259,21 @@ export default function UndercoverGamePage() {
         setRoundDescriptions([]);
         setVotes({});
         setEliminatedPlayer(null);
+        setBoomerangEffect(false);
+
+        if(players.some(p => p.specialRole === 'Mr. Meme' && !p.isEliminated)){
+            const activePlayers = players.filter(p => !p.isEliminated);
+            const playerToMimeId = activePlayers[Math.floor(Math.random() * activePlayers.length)].id;
+            setPlayerToMime(playerToMimeId);
+        }
     }
   }
 
   const handleRestartGame = () => {
-      // Keep scores, but reset other game state
       const resetPlayers = players.map(p => ({
           ...p,
           role: null,
+          specialRole: null,
           word: null,
           isEliminated: false,
       }));
@@ -211,7 +281,7 @@ export default function UndercoverGamePage() {
       setGameState('setup');
   }
 
-  const renderPlayerIcon = (role: Role | null, forceShow = false) => {
+  const renderRoleIcon = (role: Role | null, forceShow = false) => {
     if (hideRole && !forceShow && (role === 'Civilian' || role === 'Undercover')) {
         return <Users className="w-8 h-8 text-gray-400" />
     }
@@ -222,11 +292,21 @@ export default function UndercoverGamePage() {
         default: return <Users className="w-8 h-8" />
     }
   }
+
+  const renderSpecialRoleIcon = (specialRole: SpecialRole | null) => {
+    switch(specialRole) {
+        case 'Fou de Joie': return <Drama className="w-6 h-6 text-yellow-500" title="Fou de Joie"/>;
+        case 'Boomerang': return <Repeat className="w-6 h-6 text-green-500" title="Boomerang"/>;
+        case 'Déesse de la Justice': return <Scale className="w-6 h-6 text-purple-500" title="Déesse de la Justice"/>;
+        case 'Fantôme': return <Ghost className="w-6 h-6 text-indigo-500" title="Fantôme"/>;
+        case 'Mr. Meme': return <MicOff className="w-6 h-6 text-orange-500" title="Mr. Meme"/>;
+        default: return null;
+    }
+  }
   
   const getPlayerRoleDisplay = (player: Player) => {
-    if (hideRole) {
-      if (player.role === 'Mr. White') return 'Mr. White';
-      if (player.role === 'Civilian' || player.role === 'Undercover') return 'Rôle Caché';
+    if (hideRole && (player.role === 'Civilian' || player.role === 'Undercover')) {
+        return 'Rôle Caché';
     }
     return player.role;
   }
@@ -259,7 +339,10 @@ export default function UndercoverGamePage() {
                         <ul className="space-y-2 text-left">
                             {players.map(player => (
                                 <li key={player.id} className="flex justify-between items-center">
-                                    <span>{player.name}</span>
+                                    <span className="flex items-center gap-2">
+                                      {player.name}
+                                      {renderSpecialRoleIcon(player.specialRole)}
+                                    </span>
                                     <span className="font-bold text-primary">{player.score} pts</span>
                                 </li>
                             ))}
@@ -301,8 +384,15 @@ export default function UndercoverGamePage() {
                         ) : (
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
                                 <p className="text-lg">Voici votre rôle, <strong>{players[roleRevealIndex].name}</strong>.</p>
-                                <div className="flex justify-center my-4">{renderPlayerIcon(players[roleRevealIndex].role)}</div>
+                                <div className="flex justify-center items-center gap-4 my-4">
+                                  {renderRoleIcon(players[roleRevealIndex].role)}
+                                  {players[roleRevealIndex].specialRole && (<>
+                                    <span className="text-2xl">+</span>
+                                    {renderSpecialRoleIcon(players[roleRevealIndex].specialRole)}
+                                  </>)}
+                                </div>
                                 <p className="text-2xl font-bold">{getPlayerRoleDisplay(players[roleRevealIndex])}</p>
+                                {players[roleRevealIndex].specialRole && <p className='text-xl font-semibold text-purple-400'>{players[roleRevealIndex].specialRole}</p>}
                                 <p className="text-4xl font-bold text-accent mt-2">{players[roleRevealIndex].word || '???'}</p>
                                 <Button onClick={handleNextPlayerReveal} className="mt-6" size="lg">
                                    <CheckCircle className="mr-2"/>
@@ -319,7 +409,13 @@ export default function UndercoverGamePage() {
             <motion.div key="describe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
                 <h2 className="text-3xl font-bold text-center mb-4">Tour de Description</h2>
                 <p className="text-center text-muted-foreground mb-8">C'est au tour de <strong>{players[currentPlayerIndex].name}</strong> de donner un indice.</p>
-                {/* In a real game, you would have an input field for the human player */}
+                {playerToMime === players[currentPlayerIndex].id && (
+                    <div className="text-center p-4 rounded-lg bg-accent/20 border border-accent mb-4">
+                        <MicOff className="w-8 h-8 mx-auto text-accent"/>
+                        <p className="font-bold text-accent">Mr. Meme a frappé !</p>
+                        <p>{players[currentPlayerIndex].name}, vous devez mimer votre mot !</p>
+                    </div>
+                )}
                 <div className="text-center">
                     <Button onClick={() => handleDescriptionSubmit('Un indice')}>Soumettre (simulation)</Button>
                 </div>
@@ -335,10 +431,10 @@ export default function UndercoverGamePage() {
         {gameState === 'vote' && (
              <motion.div key="vote" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-2xl">
                 <h2 className="text-3xl font-bold text-center mb-4">Votez !</h2>
-                <p className="text-center text-muted-foreground mb-8">Discutez et votez pour éliminer le joueur que vous suspectez.</p>
+                <p className="text-center text-muted-foreground mb-8">Discutez et votez pour éliminer le joueur que vous suspectez. C'est au tour de <strong>{players.filter(p => !p.isEliminated || p.specialRole === 'Fantôme')[Object.keys(votes).length]?.name || ''}</strong> de voter.</p>
                 <div className="grid grid-cols-2 gap-4">
                     {players.filter(p => !p.isEliminated).map(player => (
-                        <Button key={player.id} onClick={() => handleVote(player.id)} variant="outline" size="lg" className="h-20">
+                        <Button key={player.id} onClick={() => handleVote(players[0].id, player.id)} variant="outline" size="lg" className="h-20">
                            {player.name}
                         </Button>
                     ))}
@@ -351,17 +447,40 @@ export default function UndercoverGamePage() {
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle className="flex items-center gap-2">Joueur Éliminé !</AlertDialogTitle>
+                    {boomerangEffect && <AlertDialogDescription><strong>BOOMERANG !</strong> Les votes ont été retournés !</AlertDialogDescription>}
                     <AlertDialogDescription>
                        <strong>{eliminatedPlayer?.name}</strong> a été éliminé. Son rôle était :
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                  <div className="flex flex-col items-center gap-2 my-4">
-                    {eliminatedPlayer && renderPlayerIcon(eliminatedPlayer.role, true)}
+                    <div className='flex items-center gap-4'>
+                      {eliminatedPlayer && renderRoleIcon(eliminatedPlayer.role, true)}
+                      {eliminatedPlayer?.specialRole && renderSpecialRoleIcon(eliminatedPlayer.specialRole)}
+                    </div>
                     <p className="text-2xl font-bold">{eliminatedPlayer?.role}</p>
+                    {eliminatedPlayer?.specialRole && <p className="text-lg font-semibold">{eliminatedPlayer.specialRole}</p>}
                  </div>
                 <AlertDialogFooter>
                     <AlertDialogAction onClick={handleNextRound}>Tour Suivant</AlertDialogAction>
                 </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={gameState === 'tie-break'}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2"><Scale/>Égalité !</AlertDialogTitle>
+                    <AlertDialogDescription>
+                       La Déesse de la Justice, <strong>{tieBreakPlayer?.name}</strong>, doit décider qui éliminer.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                 <div className="grid grid-cols-2 gap-4 my-4">
+                    {playersInTie.map(player => (
+                        <Button key={player.id} onClick={() => handleTieBreakVote(player.id)} variant="destructive" size="lg" className="h-20">
+                            Éliminer {player.name}
+                        </Button>
+                    ))}
+                </div>
             </AlertDialogContent>
         </AlertDialog>
 
